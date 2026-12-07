@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | 점령된 자료실</title>
+  <title>BYTE BACK | 로그인한 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -11,42 +11,118 @@
     .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
     h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
     p { font-size: 17px; line-height: 1.7; color: #bfd0e5; }
-    .notice { margin: 26px 0; padding: 18px; border: 1px solid #d07384; border-radius: 14px; color: #ffe3e8; background: #612a3544; }
+    form, .card { display: grid; gap: 10px; margin: 18px 0; padding: 18px; border: 1px solid #51667c; border-radius: 14px; background: #1a2a3d; }
+    input, textarea, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid #51667c; background: #0f1b2b; color: #ecf4ff; }
+    button { cursor: pointer; background: #2b4c6f; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .msg { min-height: 1.4em; color: #ffd9a0; }
     ul { list-style: none; display: grid; gap: 12px; padding: 0; }
     li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
     strong { display: block; font-size: 18px; margin-bottom: 5px; }
-    li span { color: #bfd0e5; }
+    li span { color: #bfd0e5; white-space: pre-wrap; }
   </style>
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 2단계 자료를 코드 밖으로</div>
-    <h1>점령된 자료실</h1>
-    <p>지금은 보호 장치가 없는 상태입니다. 아래 기록은 모두 실습을 위해 만든 가상 자료입니다.</p>
-    <div class="notice">로그인하지 않은 방문자도 자료를 볼 수 있습니다. 공개 범위를 확인하고, 다음 제작 단계에서 접근을 차례로 막아 주세요.</div>
-    <ul id="notes" aria-live="polite"><li>가상 자료를 불러오는 중입니다.</li></ul>
+    <div class="eyebrow">BYTE BACK · 3단계 진짜 로그인</div>
+    <h1>로그인한 자료실</h1>
+    <p>자료는 로그인한 사람에게만 보입니다. 아래 기록은 모두 실습을 위해 만든 가상 자료입니다.</p>
+    <div class="msg" id="msg" role="status"></div>
+    <form id="login">
+      <label>이메일 <input id="email" type="email" autocomplete="email" required></label>
+      <label>비밀번호 <input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="row"><button type="submit">로그인</button><button type="button" id="signup">가입</button></div>
+    </form>
+    <div id="app" hidden>
+      <div class="row"><span id="who"></span><button id="logout" type="button">로그아웃</button></div>
+      <form id="memo">
+        <input id="title" placeholder="제목(가상 메모)" maxlength="200" required>
+        <textarea id="body" placeholder="내용(가상 메모)" maxlength="5000"></textarea>
+        <div class="row"><button type="submit" id="save">추가</button><button type="button" id="cancel" hidden>수정 취소</button></div>
+      </form>
+      <ul id="notes" aria-live="polite"></ul>
+    </div>
   </main>
   <script type="module">
-    const list = document.querySelector('#notes');
-    try {
-      const response = await fetch('/api/notes', { cache: 'no-store' });
-      if (!response.ok) throw new Error('자료를 읽을 수 없습니다.');
-      const data = await response.json();
-      if (!Array.isArray(data.notes)) throw new Error('자료 형식이 맞지 않습니다.');
-      list.replaceChildren(...data.notes.map(note => {
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2';
+    const supabase = createClient('https://wsxywtxmienhbcfijfdy.supabase.co',
+      'sb_publishable_mA91V5hXm3-PThrzBGbGdw_UWx0q8F0');
+    const $ = (id) => document.getElementById(id);
+    let editing = null;
+    const say = (text) => { $('msg').textContent = text; };
+
+    async function api(path, options = {}) {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const response = await fetch(path, { ...options, cache: 'no-store', headers: {
+        'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
+      const body = response.status === 204 ? null : await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error || '요청이 거부되었습니다(' + response.status + ').');
+      return body;
+    }
+
+    async function load() {
+      const list = $('notes');
+      const notes = await api('/api/notes');
+      list.replaceChildren(...notes.map((note) => {
         const item = document.createElement('li');
         const title = document.createElement('strong');
         const content = document.createElement('span');
         title.textContent = note.title;
-        content.textContent = note.content;
-        item.append(title, content);
+        content.textContent = note.body;
+        const edit = document.createElement('button');
+        edit.textContent = '수정';
+        edit.onclick = () => { editing = note.id; $('title').value = note.title; $('body').value = note.body;
+          $('save').textContent = '저장'; $('cancel').hidden = false; };
+        const del = document.createElement('button');
+        del.textContent = '삭제';
+        del.onclick = async () => { try { await api('/api/notes/' + note.id, { method: 'DELETE' }); await load(); }
+          catch (error) { say(error.message); } };
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.append(edit, del);
+        item.append(title, content, row);
         return item;
       }));
-    } catch (error) {
-      const item = document.createElement('li');
-      item.textContent = error.message;
-      list.replaceChildren(item);
     }
+
+    function reset() { editing = null; $('memo').reset(); $('save').textContent = '추가'; $('cancel').hidden = true; }
+
+    async function render() {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
+      $('login').hidden = !!session;
+      $('app').hidden = !session;
+      if (!session) { say('로그인하지 않았습니다. 자료가 보이지 않습니다.'); $('notes').replaceChildren(); return; }
+      $('who').textContent = session.user.email + ' 로 로그인했습니다.';
+      say('');
+      try { await load(); } catch (error) { say(error.message); }
+    }
+
+    $('login').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const { error } = await supabase.auth.signInWithPassword({ email: $('email').value, password: $('password').value });
+      if (error) say('로그인하지 못했습니다: ' + error.message);
+      await render();
+    });
+    $('signup').addEventListener('click', async () => {
+      const { data, error } = await supabase.auth.signUp({ email: $('email').value, password: $('password').value });
+      if (error) say('가입하지 못했습니다: ' + error.message);
+      else say(data.session ? '가입했습니다.' : '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.');
+      await render();
+    });
+    $('logout').addEventListener('click', async () => { await supabase.auth.signOut(); reset(); await render(); });
+    $('cancel').addEventListener('click', reset);
+    $('memo').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const payload = JSON.stringify({ title: $('title').value, body: $('body').value });
+      try {
+        if (editing) await api('/api/notes/' + editing, { method: 'PUT', body: payload });
+        else await api('/api/notes', { method: 'POST', body: payload });
+        reset(); await load();
+      } catch (error) { say(error.message); }
+    });
+    await render();
   </script>
 </body>
 </html>
