@@ -40,3 +40,14 @@
 
 - `/api/notes`는 로그인 검사가 없어 누구나 부를 수 있습니다. 가상 메모만 있으므로 지금은 허용하며, 3단계에서 막습니다.
 - 이전 공개 커밋과 이전 배포에는 가상 메모가 그대로 남아 있습니다. 지워지지 않았으므로 과거 노출이 해소됐다고 볼 수 없습니다.
+
+## 3단계 저장점: 진짜 로그인을 붙였습니다
+
+- 화면(`public/index.html`)은 Supabase Auth 이메일·비밀번호 로그인·로그아웃을 씁니다. Project URL과 publishable key는 공개용이라 화면 코드에 있습니다. 서버 전용 키는 브라우저 파일에 없습니다.
+- 서버 API(`api/notes/index.js`, `api/notes/[id].js`)는 `lib/auth.js`에서 `src/verify-login.mjs`로 요청 토큰을 검사합니다. 토큰이 없거나 검사에 실패하면 401과 JSON 오류(`LOGIN_REQUIRED`)를 돌려줍니다. 브라우저가 보낸 userId·role은 쓰지 않습니다.
+- 로그인한 사용자는 메모를 추가·수정·삭제합니다. 추가할 때 서버가 확인한 사용자 ID를 `owner_id`로 저장합니다. 경로는 `aleph.config.json`의 `allowedRoutes`에 있습니다. 메모 테이블은 `vault_memos`(RLS 켜짐, anon·authenticated 권한 없음)입니다.
+- `aleph.config.json`의 `identityProvider`에 발급자·대상·공개키 주소를 적었습니다(비밀 키 없음).
+
+### 남은 약점
+
+- `GET·PUT·DELETE /api/notes/:id`는 로그인 여부만 확인하고 소유자를 확인하지 않습니다. 로그인한 B가 A의 메모 ID를 알면 읽고 고칠 수 있습니다. 4단계에서 막습니다.
