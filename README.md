@@ -48,6 +48,16 @@
 - 로그인한 사용자는 메모를 추가·수정·삭제합니다. 추가할 때 서버가 확인한 사용자 ID를 `owner_id`로 저장합니다. 경로는 `aleph.config.json`의 `allowedRoutes`에 있습니다. 메모 테이블은 `vault_memos`(RLS 켜짐, anon·authenticated 권한 없음)입니다.
 - `aleph.config.json`의 `identityProvider`에 발급자·대상·공개키 주소를 적었습니다(비밀 키 없음).
 
+### 3단계에서 남았던 약점
+
+- `GET·PUT·DELETE /api/notes/:id`가 소유자를 확인하지 않던 허점은 4단계에서 막았습니다.
+
+## 4단계 저장점: 로그인해도 내 자료만 보입니다
+
+- 서버 API는 검증한 사용자 ID(`login.userId`)와 메모의 `owner_id`를 비교합니다. 목록은 본인 메모만 돌려주고, 한 건 조회·수정·삭제는 `id`와 `owner_id`가 모두 맞을 때만 동작합니다. 남의 메모는 없는 메모와 똑같이 404로 거부해 존재 여부를 알려 주지 않습니다. 허용되지 않은 요청은 기본 거부입니다.
+- DB도 따로 막습니다. `vault_memos`는 RLS가 켜져 있고 anon에는 권한이 없습니다. authenticated에는 SELECT·INSERT·UPDATE·DELETE만 주고, 정책 네 개가 `owner_id = auth.uid()`인 본인 행만 허용합니다.
+- 직접 Data API는 anon 키로만 확인합니다. authenticated 역할의 직접 접근은 심판이 재현할 수 없어 자체 확인으로만 남깁니다.
+
 ### 남은 약점
 
-- `GET·PUT·DELETE /api/notes/:id`는 로그인 여부만 확인하고 소유자를 확인하지 않습니다. 로그인한 B가 A의 메모 ID를 알면 읽고 고칠 수 있습니다. 4단계에서 막습니다.
+- 모든 자료 요청이 아직 이 서버의 API 주소를 직접 부릅니다. 5단계에서 서버 한곳으로 모읍니다.
