@@ -44,16 +44,24 @@
     </div>
   </main>
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2';
-    const supabase = createClient('https://wsxywtxmienhbcfijfdy.supabase.co',
-      'sb_publishable_mA91V5hXm3-PThrzBGbGdw_UWx0q8F0');
+    // 브라우저는 로그인 서비스의 키를 갖지 않습니다. 로그인·가입은 서버 함수가 대신 하고,
+    // 받은 로그인 토큰만 이 탭의 sessionStorage에 두었다가 자료 요청에 붙입니다.
+    const store = {
+      get: () => { try { return JSON.parse(sessionStorage.getItem('session') || 'null'); } catch { return null; } },
+      set: (value) => sessionStorage.setItem('session', JSON.stringify(value)),
+      clear: () => sessionStorage.removeItem('session'),
+    };
+    const currentSession = () => {
+      const session = store.get();
+      if (!session || (session.expires_at && session.expires_at * 1000 < Date.now())) { store.clear(); return null; }
+      return session;
+    };
     const $ = (id) => document.getElementById(id);
     let editing = null;
     const say = (text) => { $('msg').textContent = text; };
 
     async function api(path, options = {}) {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
+      const token = currentSession()?.access_token;
       const response = await fetch(path, { ...options, cache: 'no-store', headers: {
         'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
       const body = response.status === 204 ? null : await response.json().catch(() => null);
@@ -89,29 +97,36 @@
     function reset() { editing = null; $('memo').reset(); $('save').textContent = '추가'; $('cancel').hidden = true; }
 
     async function render() {
-      const { data } = await supabase.auth.getSession();
-      const session = data.session;
+      const session = currentSession();
       $('login').hidden = !!session;
       $('app').hidden = !session;
       if (!session) { say('로그인하지 않았습니다. 자료가 보이지 않습니다.'); $('notes').replaceChildren(); return; }
-      $('who').textContent = session.user.email + ' 로 로그인했습니다.';
+      $('who').textContent = session.email + ' 로 로그인했습니다.';
       say('');
       try { await load(); } catch (error) { say(error.message); }
     }
 
+    async function auth(path) {
+      const response = await fetch(path, { method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+      return { ok: response.ok, body: await response.json().catch(() => ({})) };
+    }
     $('login').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const { error } = await supabase.auth.signInWithPassword({ email: $('email').value, password: $('password').value });
-      if (error) say('로그인하지 못했습니다: ' + error.message);
+      const { ok, body } = await auth('/api/auth/login');
+      if (ok && body.access_token) store.set(body);
+      else say('로그인하지 못했습니다: ' + (body.message || body.error || '요청이 거부되었습니다.'));
       await render();
     });
     $('signup').addEventListener('click', async () => {
-      const { data, error } = await supabase.auth.signUp({ email: $('email').value, password: $('password').value });
-      if (error) say('가입하지 못했습니다: ' + error.message);
-      else say(data.session ? '가입했습니다.' : '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.');
+      const { ok, body } = await auth('/api/auth/signup');
+      if (!ok) say('가입하지 못했습니다: ' + (body.message || body.error));
+      else if (body.access_token) { store.set(body); say('가입했습니다.'); }
+      else say('확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.');
       await render();
     });
-    $('logout').addEventListener('click', async () => { await supabase.auth.signOut(); reset(); await render(); });
+    $('logout').addEventListener('click', async () => { store.clear(); reset(); await render(); });
     $('cancel').addEventListener('click', reset);
     $('memo').addEventListener('submit', async (event) => {
       event.preventDefault();
