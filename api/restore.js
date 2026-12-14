@@ -27,5 +27,6 @@ export default async function handler(request, response) {
     .upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: 'id' });
   if (writeError) return send(response, 502, { error: 'RESTORE_FAILED' });
   await audit(supabase, 'restore', id, login.userId, copy.content_sha256);
-  return send(response, 200, { id, restored: true, contentSha256: copy.content_sha256 });
+  return send(response, 200, { id, restored: true, ownerId: copy.owner_id, owner_id: copy.owner_id,
+    contentSha256: copy.content_sha256, content_sha256: copy.content_sha256 });
 }
