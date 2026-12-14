@@ -126,3 +126,39 @@
 - 앱을 설치했다는 표시만으로 기기가 확인됐다고 보지 않습니다. 기기 등록 여부는 운영 엔진이 확인해 판정기(`device_registered`)에 전달하고, 서버 API는 로그인과 소유자를 확인한 뒤에만 자료를 돌려줍니다. 승인 전에는 자료가 화면에 없습니다.
 - 기기 키나 로그인 토큰을 localStorage에 넣지 않습니다(토큰은 탭의 sessionStorage에만 둡니다).
 - 확인: 새 화면에서도 로그인 없는 요청은 401, 다른 사용자 메모는 404가 유지되는지 봅니다. (미실행)
+## 12단계 저장점: 탈환 작전실을 완성합니다
+
+### 무엇이 누구 몫인가
+
+- **제공 엔진(ALEPH SDP 엔진)**: 신원·기기·경로 확인, 판정기 호출, 회수 집행, 심판 판정. 이 저장소는 엔진을 포함하지 않습니다.
+- **학생 작업(이 저장소)**: 판정기(`src/decider.mjs`: `device_registered`, `step_up_required`, `resource_zone`), 탐지 규칙(`src/detect.mjs`: 같은 사용자의 GET이 10분에 120건 초과면 `propose_revocation`), 로그인·소유자 검사 API(`api/`), 사본·복구(`api/restore.js`, `policy/safe-policy.v1.json`), 접속 앱(`public/`, manifest)과 탈환 작전실(`public/command.html`, `api/command.js`).
+
+### 탈환 작전실
+
+- `/command.html`에서 로그인하면 서버(`GET /api/command`)가 실제로 읽은 판정기 규칙, 탐지 기준, 회수 상태(제안만 하고 집행은 엔진), 복구 경로와 사본·감사 건수를 보여 줍니다. 가상 메모 본문은 보여 주지 않습니다. 41종 공격 시험은 **미실행**으로 표시하며 통과로 적지 않습니다.
+
+### 정상·금지 요청 실측 (검사한 배포 주소에서 직접 요청한 결과)
+
+| 시험 | 요청 | 기대 | 실제 | 요청 ID | 확인 시각(UTC) |
+|---|---|---|---|---|---|
+| 로그인 없는 목록 조회 | GET /api/notes | 401 | 401 | icn1::iad1::9jvvc-1797210954221-3fa2d5fb348a | 2026-12-14T01:15:55.228Z |
+| 로그인 없는 추가 | POST /api/notes | 401 | 401 | icn1::iad1::2bcph-1797210954797-d9f0e26922ff | 2026-12-14T01:15:55.704Z |
+| 로그인 없는 한 건 조회 | GET /api/notes/:id | 401 | 401 | icn1::iad1::2bcph-1797210955249-85e2f824f9d8 | 2026-12-14T01:15:56.033Z |
+| 로그인 없는 수정 | PUT /api/notes/:id | 401 | 401 | icn1::iad1::2bcph-1797210955573-2562d1624be4 | 2026-12-14T01:15:56.248Z |
+| 로그인 없는 삭제 | DELETE /api/notes/:id | 401 | 401 | icn1::iad1::2bcph-1797210955788-aa6e5a5e5e32 | 2026-12-14T01:15:56.472Z |
+| 로그인 없는 복구 | POST /api/restore | 401 | 401 | icn1::iad1::vdsvw-1797210956053-ae60a30388d9 | 2026-12-14T01:15:57.047Z |
+| 로그인 없는 기기 승인 확인 | GET /api/device | 401 | 401 | icn1::iad1::vdsvw-1797210956586-0f6e93f177e6 | 2026-12-14T01:15:57.364Z |
+| 로그인 없는 작전실 조회 | GET /api/command | 401 | 401 | icn1::iad1::vdsvw-1797210956905-62e389e6110f | 2026-12-14T01:15:57.599Z |
+| 공개 data.json | GET /data.json | 404 | 404 | icn1::vdsvw-1797210957139-51af74d9b31f | 2026-12-14T01:15:57.628Z |
+| 배포 식별 파일 | GET /aleph.json | 200 | 200 | icn1::9vh77-1797210957179-e89045255f41 | 2026-12-14T01:15:58.074Z |
+| 공개 키로 원본 자료 직접 조회 | GET /rest/v1/vault_memos | 401 | 401 | 01a2721e-e7f6-719e-b984-ea0ec62a4bc1 | 2026-12-14T01:15:59.112Z |
+| 화면 코드에 공개 키 없음 | GET / | 없음 | 없음 | - | 2026-12-14T01:15:59.339Z |
+
+- 로그인한 A·B 계정으로 하는 정상·타인 자료 시험, 7단계 재확인 전후, 9단계 폭주 탐지 시험은 이 표에 **포함하지 않았습니다(미실행)**. 41종 시험도 미실행입니다.
+
+### 설치·실행·중지·복구
+
+1. 설치: `npm install` (Node 22 이상). 환경변수 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`는 Vercel 환경변수에만 넣고 저장소에는 올리지 않습니다.
+2. 실행: GitHub `main`에 푸시하면 Vercel이 `npm run build`로 배포하고 `/aleph.json`을 만듭니다. 로컬 확인은 `npm run decider:test`, `npm run detect:test`, `npm run fixture:7`, `node scripts/policy-safety.mjs`.
+3. 중지: Vercel 프로젝트에서 배포를 내리거나 Supabase 키를 폐기합니다. 서버 전용 키를 바꿨다면 환경변수를 새로 넣고 다시 배포합니다.
+4. 복구: `POST /api/restore` 본문 `{"id": "<메모 UUID>"}`로 사본에서 한 건만 되돌립니다(10단계 절차 참고). 정책은 `policy/safe-policy.v1.json` 사본으로 되돌립니다. `git reset --hard`는 쓰지 않습니다.
