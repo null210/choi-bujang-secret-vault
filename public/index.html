@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#101a28">
   <title>BYTE BACK | 로그인한 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
@@ -28,6 +30,8 @@
     <h1>로그인한 자료실</h1>
     <p>자료는 로그인한 사람에게만 보입니다. 아래 기록은 모두 실습을 위해 만든 가상 자료입니다.</p>
     <div class="msg" id="msg" role="status"></div>
+    <p id="device" role="status">기기 승인 상태: 서버와 판정기가 이 기기를 등록 기기로 확인하기 전에는 보호 자료를 보여 주지 않습니다. 앱 설치 표시만으로 기기가 확인된 것은 아닙니다.</p>
+    <p id="offline" hidden>오프라인입니다. 자료는 서버에서만 불러오므로 연결이 돌아오면 다시 시도하세요.</p>
     <form id="login">
       <label>이메일 <input id="email" type="email" autocomplete="email" required></label>
       <label>비밀번호 <input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
@@ -60,6 +64,7 @@
     let editing = null;
     const say = (text) => { $('msg').textContent = text; };
 
+
     async function api(path, options = {}) {
       const token = currentSession()?.access_token;
       const response = await fetch(path, { ...options, cache: 'no-store', headers: {
@@ -68,6 +73,7 @@
       if (!response.ok) throw new Error(body?.error || '요청이 거부되었습니다(' + response.status + ').');
       return body;
     }
+
 
     async function load() {
       const list = $('notes');
@@ -94,7 +100,9 @@
       }));
     }
 
+
     function reset() { editing = null; $('memo').reset(); $('save').textContent = '추가'; $('cancel').hidden = true; }
+
 
     async function render() {
       const session = currentSession();
@@ -105,6 +113,7 @@
       say('');
       try { await load(); } catch (error) { say(error.message); }
     }
+
 
     async function auth(path) {
       const response = await fetch(path, { method: 'POST', cache: 'no-store',
@@ -137,6 +146,8 @@
         reset(); await load();
       } catch (error) { say(error.message); }
     });
+    window.addEventListener('offline', () => { document.getElementById('offline').hidden = false; });
+    window.addEventListener('online', () => { document.getElementById('offline').hidden = true; });
     await render();
   </script>
 </body>
