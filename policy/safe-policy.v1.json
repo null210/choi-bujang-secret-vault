@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "sha256": "d70a05b8ff02cb1df3e97d1e229e0ea8b4469d842fa9b4949a414f53b0e6ce42",
+  "policy": {
+    "ruleIds": [
+      "device_registered",
+      "step_up_required",
+      "resource_zone"
+    ],
+    "zones": {
+      "GET /notes/:id": [
+        "GET"
+      ],
+      "PUT /notes/:id": [
+        "PUT"
+      ],
+      "DELETE /notes/:id": [
+        "DELETE"
+      ]
+    },
+    "allowedRoutes": [
+      "POST /api/notes",
+      "GET /api/notes/:id",
+      "PUT /api/notes/:id",
+      "DELETE /api/notes/:id",
+      "POST /api/restore"
+    ],
+    "dbPolicy": {
+      "table": "vault_memos",
+      "rls": true,
+      "anon": "none",
+      "authenticated": "none",
+      "via": "server_function_only"
+    }
+  }
+}
