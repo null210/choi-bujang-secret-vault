@@ -83,3 +83,9 @@
 
 - 로그인 토큰은 sessionStorage에 있어 같은 탭의 스크립트가 읽을 수 있습니다. 토큰은 약 1시간 뒤 만료되며 다시 로그인해야 합니다.
 - 옛 공개 커밋과 옛 배포 이력에는 2단계 이전 가상 메모가 남아 있습니다.
+
+## 6단계 저장점: 등록한 기기만 자료실에 들어옵니다
+
+- `src/decider.mjs`에 규칙 `device_registered` 하나를 넣었습니다. 요청의 `deviceRegistered`가 `true`일 때만 `allow`(`approved`)이고, `false`이거나 값이 없으면 `deny`와 이유 코드 `device_not_registered`로 거부합니다. 요청 항목 중 계약에 있는 이름만 읽습니다.
+- 따로 설치할 접속 프로그램은 없고, 인증서·키는 만들거나 저장하지 않았습니다.
+- 확인 순서: `npm run decider:test`를 실행해 "등록 기기의 정상 요청"이 통과하고 "미등록 기기의 가상 요청"이 deny·device_not_registered로 나오는지 봅니다. 이 연습은 심판 판정이 아닙니다. 미등록 기기 공격은 심판이 맡습니다.
