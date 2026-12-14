@@ -1,7 +1,6 @@
-// The student changes this check as each stage adds an attack to the same app.
-// Never return tokens, private keys, real names, or note bodies.
+// 학생의 자기 점검입니다. 실제로 보낸 읽기 요청의 결과만 기록하고, 쓰기 요청이나 확인하지 못한 점검은 미실행으로 남깁니다.
+// 토큰·개인키·실명·메모 본문은 돌려주지 않습니다. 이 결과는 심판의 판정이 아닙니다.
 export async function runAttackChecks(config) {
-  if (config.step !== 1) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
   let app;
   try {
     app = new URL(config.publicAppUrl);
@@ -12,20 +11,29 @@ export async function runAttackChecks(config) {
       || app.pathname !== '/' || app.hostname.endsWith('.example')) {
     throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
   }
-  if (typeof config.sampleMarker !== 'string' || !config.sampleMarker) throw new Error('가상 메모의 확인 표시를 넣어 주세요.');
-  const response = await fetch(new URL('/data.json', app), {
-    redirect: 'error', signal: AbortSignal.timeout(10000),
-  });
-  let visible = false;
-  if (response.ok) {
+  const ask = async (path) => {
     try {
-      const data = await response.json();
-      visible = data?.sampleMarker === config.sampleMarker && Array.isArray(data.notes)
-        && data.notes.length > 0;
+      const response = await fetch(new URL(path, app), { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+      return response.status;
     } catch {
-      // A non-JSON response is a failed check, not a successful deployment.
+      return null;
     }
+  };
+  const result = (attackId, expected, status, ok) => ({ attackId, expected,
+    observed: status === null ? '요청에 실패해 확인하지 못했습니다(미실행)' : ('HTTP ' + status + (ok ? ' 로 기대와 같음' : ' 로 기대와 다름')) });
+  const checks = [
+    ['anonymous_list_read', '로그인 없는 메모 목록 조회는 401', '/api/notes', (s) => s === 401],
+    ['anonymous_single_read', '로그인 없는 메모 한 건 조회는 401', '/api/notes/3f2b8c1e-1111-4222-8333-444455556666', (s) => s === 401],
+    ['public_data_file', '공개 data.json은 없어야 함(404)', '/data.json', (s) => s === 404],
+    ['anonymous_command_room', '로그인 없는 작전실 조회는 401', '/api/command', (s) => s === 401],
+    ['deployment_identity', '배포 식별 파일 /aleph.json이 열림(200)', '/aleph.json', (s) => s === 200],
+  ];
+  const attempts = [];
+  for (const [attackId, expected, path, ok] of checks) {
+    const status = await ask(path);
+    attempts.push(result(attackId, expected, status, status !== null && ok(status)));
   }
-  return [{ attackId: 'anonymous_note_read', expected: '비로그인 화면에서 가상 메모를 확인',
-    observed: visible ? '비로그인 요청에서 공개 가상 메모 확인 표시가 보임' : `비로그인 요청에서 확인 표시가 보이지 않음 (HTTP ${response.status})` }];
+  attempts.push({ attackId: 'write_requests_and_41_suite', expected: '쓰기 요청과 41종 공격 시험',
+    observed: '미실행: 쓰기 요청과 41종 시험은 이 점검에서 보내지 않았습니다' });
+  return attempts;
 }
