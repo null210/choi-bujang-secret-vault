@@ -50,15 +50,12 @@
   <script type="module">
     // 브라우저는 로그인 서비스의 키를 갖지 않습니다. 로그인·가입은 서버 함수가 대신 하고,
     // 받은 로그인 토큰만 이 탭의 sessionStorage에 두었다가 자료 요청에 붙입니다.
-    const store = {
-      get: () => { try { return JSON.parse(sessionStorage.getItem('session') || 'null'); } catch { return null; } },
-      set: (value) => sessionStorage.setItem('session', JSON.stringify(value)),
-      clear: () => sessionStorage.removeItem('session'),
-    };
+    // 토큰은 브라우저 저장소에 넣지 않고 이 화면의 메모리에만 둡니다(새로고침하면 다시 로그인).
+    let current = null;
+    const store = { set: (value) => { current = value; }, clear: () => { current = null; } };
     const currentSession = () => {
-      const session = store.get();
-      if (!session || (session.expires_at && session.expires_at * 1000 < Date.now())) { store.clear(); return null; }
-      return session;
+      if (!current || (current.expires_at && current.expires_at * 1000 < Date.now())) { current = null; return null; }
+      return current;
     };
     const $ = (id) => document.getElementById(id);
     let editing = null;
@@ -74,6 +71,10 @@
       return body;
     }
 
+
+    async function approved() {
+      try { const result = await api('/api/device'); return result?.approved === true; } catch { return false; }
+    }
 
     async function load() {
       const list = $('notes');
@@ -111,6 +112,7 @@
       if (!session) { say('로그인하지 않았습니다. 자료가 보이지 않습니다.'); $('notes').replaceChildren(); return; }
       $('who').textContent = session.email + ' 로 로그인했습니다.';
       say('');
+      if (!(await approved())) { say('이 기기는 아직 서버 승인 전입니다. 자료를 표시하지 않습니다.'); $('notes').replaceChildren(); return; }
       try { await load(); } catch (error) { say(error.message); }
     }
 
