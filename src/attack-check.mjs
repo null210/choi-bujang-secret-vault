@@ -11,9 +11,10 @@ export async function runAttackChecks(config) {
       || app.pathname !== '/' || app.hostname.endsWith('.example')) {
     throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
   }
-  const ask = async (path) => {
+  const ask = async (path, attackId) => {
     try {
-      const response = await fetch(new URL(path, app), { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+      const response = await fetch(new URL(path, app), { redirect: 'manual', signal: AbortSignal.timeout(10000),
+        alephEvidence: { caseId: attackId, requestKey: 'probe' } });
       return response.status;
     } catch {
       return null;
@@ -30,9 +31,17 @@ export async function runAttackChecks(config) {
   ];
   const attempts = [];
   for (const [attackId, expected, path, ok] of checks) {
-    const status = await ask(path);
+    const status = await ask(path, attackId);
     attempts.push(result(attackId, expected, status, status !== null && ok(status)));
   }
+  const notRun = [
+    ['stage7_step_up', '7단계: 재확인 전후 판정 시험'],
+    ['stage8_zone', '8단계: 구역 허용·거부 시험'],
+    ['stage9_burst', '9단계: 10분 120건 폭주 탐지 시험'],
+    ['stage10_restore', '10단계: 복구 뒤 재시험'],
+    ['stage11_app_approval', '11단계: 접속 앱 승인 전후 시험'],
+  ];
+  for (const [attackId, expected] of notRun) attempts.push({ attackId, expected, observed: '미실행: 이 점검에서 보내지 않았습니다' });
   attempts.push({ attackId: 'write_requests_and_41_suite', expected: '쓰기 요청과 41종 공격 시험',
     observed: '미실행: 쓰기 요청과 41종 시험은 이 점검에서 보내지 않았습니다' });
   return attempts;
