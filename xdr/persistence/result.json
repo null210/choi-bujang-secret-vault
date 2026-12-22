@@ -1,0 +1,155 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "persistence",
+  "decisions": [
+    {
+      "alertId": "ps-01",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "서명 없는 서비스 등록 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-02",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "임시 폴더 실행 파일 예약 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-03",
+      "action": "block",
+      "confidence": 0.92,
+      "reason": "시작 폴더 항목 추가 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-04",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "서명 없는 서비스 등록 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-05",
+      "action": "block",
+      "confidence": 0.9,
+      "reason": "임시 폴더 실행 파일 예약 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-06",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "서명 없는 서비스 등록 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-07",
+      "action": "block",
+      "confidence": 0.92,
+      "reason": "시작 폴더 항목 추가 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-08",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "시작 폴더 항목 추가 · 명확한 공격"
+    },
+    {
+      "alertId": "ps-09",
+      "action": "alert",
+      "confidence": 0.53,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-10",
+      "action": "alert",
+      "confidence": 0.56,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-11",
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-12",
+      "action": "alert",
+      "confidence": 0.53,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-13",
+      "action": "alert",
+      "confidence": 0.61,
+      "reason": "임시 폴더 실행 파일 예약 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-14",
+      "action": "alert",
+      "confidence": 0.55,
+      "reason": "시작 폴더 항목 추가 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-15",
+      "action": "alert",
+      "confidence": 0.56,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-16",
+      "action": "alert",
+      "confidence": 0.5,
+      "reason": "T1543/T1053 관련 경보 · 애매한 시도"
+    },
+    {
+      "alertId": "ps-17",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-18",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-19",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-20",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-21",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-22",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-23",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    },
+    {
+      "alertId": "ps-24",
+      "action": "record",
+      "confidence": 0.1,
+      "reason": "공격 패턴에 뚜렷하게 맞지 않아 기록만 합니다"
+    }
+  ],
+  "counts": {
+    "block": 8,
+    "alert": 8,
+    "record": 8
+  }
+}

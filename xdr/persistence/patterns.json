@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "persistence",
+  "patterns": [
+    {
+      "name": "서명 없는 서비스 등록",
+      "condition": "서명 없는|서명이 없습니다",
+      "evidence": "MITRE ATT&CK T1543: 서명 없는 새 서비스로 재부팅 뒤에도 남기"
+    },
+    {
+      "name": "임시 폴더 실행 파일 예약",
+      "condition": "임시 폴더",
+      "evidence": "MITRE ATT&CK T1053: 임시 폴더의 프로그램을 예약 작업으로 실행"
+    },
+    {
+      "name": "시작 폴더 항목 추가",
+      "condition": "시작 폴더|시작 프로그램과 예약|목록에 없는 서비스",
+      "evidence": "MITRE ATT&CK T1543: 시작 위치에 프로그램을 추가해 지속"
+    }
+  ]
+}
