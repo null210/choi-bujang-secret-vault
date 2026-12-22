@@ -92,11 +92,110 @@ function renderDecision(input) {
   return root;
 }
 
+const KIND_LABEL = { access: '접속', xdr: 'XDR 경보' };
+const ACCESS_LABEL = { allowed: '허용됨', denied: '거부됨', unknown: '확인 불가' };
+
+function describe(map, value) {
+  const key = typeof value === 'string' && Object.prototype.hasOwnProperty.call(map, value) ? value : 'unknown';
+  return map[key] + '(' + (typeof value === 'string' && value ? value : 'unknown') + ')';
+}
+
+function valid(item) {
+  return item && typeof item === 'object' && typeof item.id === 'string' && item.state && typeof item.state === 'object';
+}
+
+function field(label, id, options, onChange) {
+  const wrap = node('label', undefined, 'events-filter');
+  wrap.append(node('span', label));
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', label);
+  select.append(Object.assign(node('option', '전체(all)'), { value: 'all' }));
+  for (const value of options) select.append(Object.assign(node('option', value), { value }));
+  select.addEventListener('change', onChange);
+  wrap.append(select);
+  return { wrap, select };
+}
+
+// 접속 기록과 XDR 경보 목록. 받은 배열 안에서만 걸러 보여 주고, 새 입력마다 목록과 상세를 모두 새로 만듭니다.
+function renderEvents(input) {
+  const { status, mode, data, error } = input ?? {};
+  const root = node('section', undefined, 'student-events-view');
+  root.setAttribute('aria-label', '접속 기록과 XDR 경보');
+  if (MODE_LABEL[mode]) root.append(node('p', MODE_LABEL[mode], 'events-mode'));
+  if (status === 'loading') { root.append(node('p', '기록을 불러오는 중', 'events-loading')); return root; }
+  if (status === 'error') {
+    root.append(node('p', '기록을 불러오지 못했습니다: ' + (error?.message ?? '확인 불가'), 'events-error'));
+    return root;
+  }
+  if (status !== 'ok' || !Array.isArray(data) || !data.every(valid)) {
+    root.append(node('p', '확인 불가: 기록 형식을 확인할 수 없어 목록을 표시하지 않습니다.', 'events-unknown'));
+    return root;
+  }
+  if (data.length === 0) { root.append(node('p', '표시할 기록이 없습니다', 'events-empty')); return root; }
+
+  const items = data.slice().sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || String(b.at).localeCompare(String(a.at)));
+  const uniq = (pick) => [...new Set(items.map(pick).filter((v) => typeof v === 'string' && v))];
+  const filters = { kind: 'all', app: 'all', access: 'all' };
+  let selected = null;
+  const list = node('ul', undefined, 'events-list');
+  const count = node('p', undefined, 'events-count');
+  const detail = node('div', undefined, 'events-detail-area');
+
+  function drawDetail(item) {
+    detail.replaceChildren();
+    if (!item) return;
+    const box = node('section', undefined, 'events-detail');
+    box.setAttribute('data-student-event-detail', item.id);
+    box.append(node('h3', '기록 상세: ' + item.id));
+    const dl = node('dl');
+    row(dl, '사건 ID', item.id);
+    row(dl, '앱', item.appId ? String(item.appId) : '앱을 확인할 수 없음(appId 없음)');
+    row(dl, '근거(evidence)', (item.evidence ?? []).map((e) => e.id + ': ' + e.text).join(' / ') || '없음');
+    row(dl, '규칙(rules)', (item.rules ?? []).map((r) => r.id + ': ' + r.text).join(' / ') || '없음');
+    row(dl, '접근 상태(access)', describe(ACCESS_LABEL, item.state.access), item.state.access !== 'allowed');
+    row(dl, '세션 상태(session)', describe(SESSION_LABEL, item.state.session), item.state.session !== 'active');
+    row(dl, '기기 상태(device)', describe(DEVICE_LABEL, item.state.device), item.state.device !== 'compliant');
+    box.append(dl);
+    detail.append(box);
+  }
+
+  function draw() {
+    list.replaceChildren();
+    const shown = items.filter((i) => (filters.kind === 'all' || i.kind === filters.kind)
+      && (filters.app === 'all' || i.appId === filters.app)
+      && (filters.access === 'all' || i.state.access === filters.access));
+    count.textContent = '표시 ' + shown.length + '건 / 전체 ' + items.length + '건';
+    if (!shown.length) list.append(node('li', '조건에 맞는 기록이 없습니다', 'events-none'));
+    for (const item of shown) {
+      const li = node('li', undefined, 'events-row');
+      li.setAttribute('data-student-event-id', item.id);
+      li.append(node('span', item.id + ' · ' + item.at + ' · ' + (KIND_LABEL[item.kind] ?? '확인 불가') + '(' + item.kind + ') · '
+        + (item.appId ? item.appId : '앱을 확인할 수 없음') + ' · ' + item.summary + ' '));
+      const button = node('button', item.id + ' 상세');
+      button.type = 'button';
+      button.setAttribute('aria-label', item.id + ' 상세');
+      button.addEventListener('click', () => { selected = item; drawDetail(selected); });
+      li.append(button);
+      list.append(li);
+    }
+    if (selected && !shown.includes(selected)) { selected = null; drawDetail(null); }
+  }
+
+  const bar = node('div', undefined, 'events-filters');
+  const kindF = field('기록 종류', 'kind', uniq((i) => i.kind), () => { filters.kind = kindF.select.value; draw(); });
+  const appF = field('업무 앱', 'app', uniq((i) => i.appId), () => { filters.app = appF.select.value; draw(); });
+  const accF = field('접속 상태', 'access', uniq((i) => i.state.access), () => { filters.access = accF.select.value; draw(); });
+  bar.append(kindF.wrap, appF.wrap, accF.wrap);
+  root.append(bar, count, list, detail);
+  draw();
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
     renderDecision,
-    renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
+    renderEvents,
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
