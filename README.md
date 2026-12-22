@@ -162,3 +162,16 @@
 2. 실행: GitHub `main`에 푸시하면 Vercel이 `npm run build`로 배포하고 `/aleph.json`을 만듭니다. 로컬 확인은 `npm run decider:test`, `npm run detect:test`, `npm run fixture:7`, `node scripts/policy-safety.mjs`.
 3. 중지: Vercel 프로젝트에서 배포를 내리거나 Supabase 키를 폐기합니다. 서버 전용 키를 바꿨다면 환경변수를 새로 넣고 다시 배포합니다.
 4. 복구: `POST /api/restore` 본문 `{"id": "<메모 UUID>"}`로 사본에서 한 건만 되돌립니다(10단계 절차 참고). 정책은 `policy/safe-policy.v1.json` 사본으로 되돌립니다. `git reset --hard`는 쓰지 않습니다.
+
+
+## 4차 방어전: 보안 Agent(`on-client`)
+
+- **목적**: 직원이 자기 로그인 사용자·기기·세션, 업무 앱 접근 판정, 최근 접속 기록과 XDR 경보, AI 사건 설명, 설치 패키지 취약점을 한 화면에서 보는 보안 앱의 학생 화면 부분을 만듭니다.
+- **기능**(학생 작성, `on-client/student/extension.mjs`): 사용자·기기·세션 표시(13), 업무 앱 접근 판정 표시(14), 접속 기록·XDR 목록·필터·상세(15), 기기·세션·알림·진단과 미지원 조치 안내(16), AI 연결 점검 결과(17), 근거가 있는 AI 사건 설명(18), 조치 처리 상태(19), 패키지 취약점 대조(20).
+- **제공 부분**: 로컬 서버, 화면 뼈대, 실행 도구는 시작 틀 0.2.22가 제공한 것이며 학생이 고치지 않았습니다.
+- **구성**: 브라우저 → 로컬 앱 서버(`on-client/src/server.mjs`) → 엔진 어댑터 / AI 연결. 구성도와 상세 절차는 [docs/STUDENT_RUNBOOK.md](docs/STUDENT_RUNBOOK.md)에 있습니다.
+- **지원 환경과 버전**: Node.js 24.19.0(`on-client/package.json`), Windows PowerShell 실행 도구, PC 브라우저 `http://127.0.0.1:5189`. 루트 앱은 Node.js 22 이상.
+- **실행**: `on-client` 폴더에서 `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\start-alekov.ps1`.
+- **확인한 것과 확인하지 않은 것**: 학생 화면 함수는 브라우저에서 모의 입력으로 상태별 표시를 시험했습니다. 이 PC에서는 Node 실행이 제한되어 앱 서버를 직접 켜 보지 못했고, 실제 SDP 연결·AI 연결·실제 조치 처리는 확인하지 않았습니다(미확인). 기본 실행은 기존 엔진에 연결되지 않은 상태입니다.
+- **장애 안내**: `NATIVE_HOST_DISABLED`, `ON_AI_LOGIN_REQUIRED`, `ON_AI_PROVISIONING_PENDING`, `ALEKOV_CONNECT_OUTCOME_UNKNOWN` 등의 원인과 복구 순서는 [docs/STUDENT_RUNBOOK.md](docs/STUDENT_RUNBOOK.md)의 7번 표에 적었습니다.
+- **XDR 보너스**: `xdr/<항목>/decide.mjs` 여섯 개와 `npm run xdr:run -- <항목>`(`xdr/README.md`).
