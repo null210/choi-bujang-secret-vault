@@ -1,0 +1,16 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "exfiltration",
+  "patterns": [
+    {
+      "name": "처음 보는 목적지로 대용량 전송",
+      "condition": "처음 보는 (목적지|주소)|외부 주소|대용량",
+      "evidence": "MITRE ATT&CK T1048: 평소와 다른 목적지로 자료를 내보냄"
+    },
+    {
+      "name": "반복 전송과 압축 파일 유출",
+      "condition": "반복|압축 파일|연속|업무 시간 밖|자료실 전체",
+      "evidence": "MITRE ATT&CK T1041: 명령 통로로 자료를 반복 전송"
+    }
+  ]
+}
