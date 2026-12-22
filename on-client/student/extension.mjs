@@ -51,10 +51,51 @@ function renderIdentity(input) {
   root.append(list);
   return root;
 }
+const DECISION_LABEL = { allow: '허용', deny: '거부', challenge: '추가 확인 필요', unknown: '확인 불가' };
+
+// 업무 앱 접근 판정을 보여 줍니다. 요청 실패는 거부 판정과 구분하고, 모르는 값은 허용으로 보이지 않게 확인 불가로 처리합니다.
+function renderDecision(input) {
+  const { status, mode, data, error, appId } = input ?? {};
+  const root = node('section', undefined, 'student-decision-view');
+  root.setAttribute('aria-label', '업무 앱 접근 판정');
+  if (MODE_LABEL[mode]) root.append(node('p', MODE_LABEL[mode], 'decision-mode'));
+
+  if (status === 'idle') {
+    root.append(node('p', '앱을 골라 접속을 요청하세요', 'decision-idle'));
+    return root;
+  }
+  if (status === 'loading') {
+    root.append(node('p', '판정 확인 중', 'decision-loading'));
+    return root;
+  }
+  if (status === 'error') {
+    const message = error?.message ?? '확인 불가';
+    root.append(node('p', '요청 실패: ' + message, 'decision-error'));
+    root.append(node('p', '접근 거부 판정이 아니라 요청 자체가 실패한 것입니다. 판정은 확인되지 않았습니다.', 'decision-error-note'));
+    return root;
+  }
+  if (status !== 'ok' || !data) {
+    root.append(node('p', '확인 불가(unknown): 판정을 확인할 수 없습니다. 허용되지 않음', 'decision-unknown'));
+    return root;
+  }
+  const raw = typeof data.decision === 'string' ? data.decision : 'unknown';
+  const known = Object.prototype.hasOwnProperty.call(DECISION_LABEL, raw) && raw !== 'unknown';
+  const code = known ? raw : 'unknown';
+  const list = node('dl', undefined, 'decision-list');
+  row(list, '앱', String(data.appId ?? appId ?? '확인 불가'));
+  row(list, '판정', DECISION_LABEL[code] + '(' + code + ')', code !== 'allow');
+  if (code === 'challenge') row(list, '안내', '추가 인증 또는 확인이 필요합니다. 이 앱이 확인 절차를 대신 수행하지 않습니다.');
+  if (code === 'unknown') row(list, '안내', '판정을 확인할 수 없습니다. 허용되지 않음');
+  row(list, '이유', String(data.reason ?? '확인 불가'));
+  row(list, '판정 시각', String(data.checkedAt ?? '확인 불가'));
+  root.append(list);
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
-    renderDecision() { return '학생 구현 대기: 서버의 판정과 이유를 연결하세요.'; },
+    renderDecision,
     renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
