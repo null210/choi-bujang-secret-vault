@@ -36,7 +36,7 @@ SUPABASE_SECRET_KEY=<서버 전용 키: Vercel 환경변수에만 입력, 저장
 
 `on-client`의 설정 예시는 `on-client/.env.example`(비밀 없음: `ON_PORT=5189` 등)입니다. 로컬 절대경로나 비밀 값에 의존하는 코드는 `on-client/student/extension.mjs`에 없습니다(문서 안의 경로는 모두 저장소 기준 상대경로).
 
-Supabase 쪽 준비물: 테이블 `vault_notes`, `vault_memos`, `vault_memo_backups`, `vault_audit`(모두 RLS 켜짐, anon·authenticated 권한 회수). 새 프로젝트로 옮기려면 같은 이름의 테이블과 정책을 다시 만들어야 하며, 이 저장소에는 테이블 생성 SQL 파일이 없습니다(누락 사항, 아래 6번).
+Supabase 쪽 준비물: 테이블 `vault_notes`, `vault_memos`, `vault_memo_backups`, `vault_audit`(모두 RLS 켜짐, anon·authenticated 권한 회수). 새 프로젝트로 옮기려면 같은 이름의 테이블과 정책을 다시 만들어야 하며, 테이블과 정책을 만드는 SQL은 `supabase/migrations/001_vault_schema.sql`, 적용 순서는 `supabase/README.md`에 있습니다. 이 SQL은 서버 코드가 쓰는 열을 읽고 정리한 것이며 새 프로젝트에서 실행해 보지 않았습니다(미실행).
 
 ## 3. 재현 기록
 
@@ -72,5 +72,5 @@ Supabase 쪽 준비물: 테이블 `vault_notes`, `vault_memos`, `vault_memo_back
 - 지원: Windows + PowerShell 실행 도구, Node.js 24.19.0(`on-client`)과 22 이상(루트), PC 브라우저.
 - 지원하지 않거나 확인하지 않음: macOS·Linux 실행, 다른 Node 버전(`on-client`는 `engines`가 24.19.0으로 고정), 모바일 화면.
 - **미확인(실행하지 않음)**: `on-client` 앱 서버 실제 기동과 화면 동작, 계정 연결, AI 연결 점검, 실제 SDP 연결, 실제 조치 처리와 효과 관측, `npm run xdr:run`·`npm run decider:test`·`npm run detect:test`·`node scripts/policy-safety.mjs`의 이번 환경 실행, 41종 공격 시험, 로그인한 A·B 계정 시험.
-- 누락: Supabase 테이블·정책 생성 SQL 파일, 루트용 `.env.example`(`.gitignore`가 `.env.*`를 제외하므로 이 문서의 예시로 대신함), 자동 시험 스크립트에 대한 실행 기록.
+- 누락: 루트용 `.env.example`(`.gitignore`가 `.env.*`를 제외하므로 이 문서의 예시로 대신함), 자동 시험 스크립트에 대한 실행 기록.
 - 미해결: 20단계 취약점 조회는 담당자가 허용한 공개 패키지가 없으면 조회되지 않는 것이 정상이며 실제 조회 결과는 보지 못했습니다. 17~19단계의 실제 AI·조치 연결은 운영자 준비가 필요한 부분이라 연결 완료로 적지 않습니다.
