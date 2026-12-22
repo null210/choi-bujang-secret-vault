@@ -1,0 +1,26 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "web-injection",
+  "patterns": [
+    {
+      "name": "SQL 구문 주입 표기",
+      "condition": "SQL 구문|데이터베이스 조회|SQL 표기|SQL 표식",
+      "evidence": "MITRE ATT&CK T1190: 공개된 웹 앱 요청에 SQL 구문을 이어 붙이는 주입"
+    },
+    {
+      "name": "스크립트 삽입 표기",
+      "condition": "스크립트 삽입|스크립트 표식|스크립트 표기",
+      "evidence": "MITRE ATT&CK T1190: 웹 요청에 스크립트를 끼워 넣는 주입"
+    },
+    {
+      "name": "경로 이탈 표기",
+      "condition": "경로를 여러 단계|경로 이탈",
+      "evidence": "MITRE ATT&CK T1190: 상위 경로로 거슬러 올라가 파일에 접근하는 요청"
+    },
+    {
+      "name": "명령 구분자 삽입",
+      "condition": "명령 구분자",
+      "evidence": "MITRE ATT&CK T1190: 요청 값에 명령 구분자를 이어 붙이는 주입"
+    }
+  ]
+}
