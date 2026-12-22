@@ -1,0 +1,16 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "privilege",
+  "patterns": [
+    {
+      "name": "관리자 그룹 추가",
+      "condition": "관리자 그룹에 (추가|들어)|관리자 그룹 추가|관리자로 들어왔",
+      "evidence": "MITRE ATT&CK T1078: 유효 계정을 관리자 그룹에 넣어 권한 얻기"
+    },
+    {
+      "name": "관리자 명령 실행",
+      "condition": "관리자 명령|관리자 권한으로|다른 계정의 권한",
+      "evidence": "MITRE ATT&CK T1068: 권한 상승 뒤 관리자 명령 실행"
+    }
+  ]
+}
