@@ -1,0 +1,21 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "brute-force",
+  "patterns": [
+    {
+      "name": "같은 주소 로그인 실패 연속",
+      "condition": "로그인 실패|실패 \\d+건|실패가 \\d+건",
+      "evidence": "MITRE ATT&CK T1110: 짧은 시간 같은 주소에서 로그인 실패가 연속으로 쌓이는 무차별 대입"
+    },
+    {
+      "name": "여러 계정에 같은 비밀번호 대입",
+      "condition": "계정 \\d+개|여러 계정|계정 이름을 바꿔|다른 계정",
+      "evidence": "MITRE ATT&CK T1110.003: 여러 계정에 같은 비밀번호를 넣는 패스워드 스프레이"
+    },
+    {
+      "name": "비밀번호를 바꿔 가며 반복 대입",
+      "condition": "한 글자씩 바꿔|같은 간격",
+      "evidence": "MITRE ATT&CK T1110.001: 비밀번호를 바꿔 가며 추측하는 대입"
+    }
+  ]
+}
