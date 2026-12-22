@@ -468,13 +468,79 @@ function renderAction(input) {
   return root;
 }
 
+const VULN_OVERALL = {
+  complete: '모두 조회(complete)',
+  partial: '일부 조회 실패(partial)',
+  not_checked: '아직 조회 안 함(not_checked)',
+  not_configured: '조회 준비 미완료(not_configured)',
+  unverifiable: 'lock 파일 확인 불가(unverifiable)',
+};
+const VULN_PACKAGE = {
+  known_vulnerabilities: '알려진 항목 있음(known_vulnerabilities)',
+  none_found: '알려진 항목 없음(none_found)',
+  unverifiable: '조회 확인 불가(unverifiable)',
+};
+
+// 설치된 정확한 버전과 OSV 대조 결과를 보여 줍니다. 조회 실패·미조회는 취약점 없음으로 보이지 않게 하고, 이미 받은 취약점 ID 는 지우지 않습니다.
+function renderVulnerabilities(input) {
+  const { status, mode, data, error } = input ?? {};
+  const root = node('section', undefined, 'student-vulnerabilities-view');
+  root.setAttribute('aria-label', '설치 패키지 취약점 대조');
+  if (MODE_LABEL[mode]) root.append(node('p', MODE_LABEL[mode], 'vuln-mode'));
+  if (status === 'idle' || status === undefined) { root.append(node('p', '조회 전: 아직 취약점을 조회하지 않았습니다(취약점 없음이 아닙니다)', 'vuln-idle')); return root; }
+  if (status === 'loading') { root.append(node('p', '조회 중', 'vuln-loading')); return root; }
+  if (status === 'error') {
+    root.append(node('p', '조회 실패: ' + String(error?.message ?? '확인 불가') + ' — 취약점 없음이 아니라 조회하지 못한 것입니다. 직접 다시 조회하세요.', 'vuln-error'));
+    return root;
+  }
+  if (status !== 'ok' || !data || typeof data !== 'object') {
+    root.append(node('p', '확인 불가: 조회 결과 형식을 확인할 수 없습니다(취약점 없음이 아닙니다)', 'vuln-unknown'));
+    return root;
+  }
+  const overall = Object.prototype.hasOwnProperty.call(VULN_OVERALL_KEYS(), data.status) ? data.status : 'unverifiable';
+  const head = node('dl', undefined, 'vuln-summary');
+  row(head, '전체 조회 상태', VULN_OVERALL[overall] + (overall === data.status ? '' : ' · 받은 값: ' + String(data.status)), overall !== 'complete');
+  row(head, 'lockfileVersion', String(data.lockfileVersion ?? '확인 불가'));
+  row(head, 'lockfileHash', String(data.lockfileHash ?? '확인 불가'));
+  row(head, '조회 시각(checkedAt)', String(data.checkedAt ?? '확인 불가'));
+  root.append(head);
+  if (overall !== 'complete') root.append(node('p', '전체 조회가 끝나지 않았습니다. 아래에 없는 항목을 취약점 없음으로 읽지 마세요.', 'vuln-incomplete'));
+  const packages = Array.isArray(data.packages) ? data.packages : [];
+  if (!packages.length) {
+    root.append(node('p', overall === 'complete' ? '조회한 패키지가 없습니다' : '표시할 패키지 결과가 없습니다(조회하지 못했거나 준비 미완료이며 취약점 없음이 아닙니다)', 'vuln-empty'));
+    return root;
+  }
+  const list = node('ul', undefined, 'vuln-packages');
+  for (const p of packages) {
+    const li = node('li', undefined, 'vuln-row');
+    li.setAttribute('data-student-package-name', String(p?.name ?? ''));
+    li.setAttribute('data-student-package-version', String(p?.version ?? ''));
+    const pkgStatus = Object.prototype.hasOwnProperty.call(VULN_PACKAGE, p?.status) ? p.status : 'unverifiable';
+    const vulns = Array.isArray(p?.vulnerabilities) ? p.vulnerabilities : [];
+    li.append(node('strong', String(p?.name ?? '확인 불가') + ' ' + String(p?.version ?? '확인 불가'), 'vuln-name'));
+    li.append(node('span', ' · ' + VULN_PACKAGE[pkgStatus] + ' · 출처: ' + String(p?.source ?? '확인 불가') + ' · 조회 시각: ' + String(p?.checkedAt ?? '확인 불가')));
+    if (pkgStatus === 'unverifiable' && vulns.length) li.append(node('p', '일부 확인·전체 조회 확인 불가', 'vuln-partial'));
+    if (pkgStatus === 'unverifiable' && !vulns.length) li.append(node('p', '조회하지 못했습니다(취약점 없음이 아닙니다)', 'vuln-unverified'));
+    if (vulns.length) {
+      const vl = node('ul');
+      for (const v of vulns) vl.append(node('li', String(v?.id ?? '확인 불가') + ' · 수정 시각(modified): ' + String(v?.modified ?? '확인 불가')));
+      li.append(vl);
+    }
+    list.append(li);
+  }
+  root.append(list);
+  return root;
+}
+
+function VULN_OVERALL_KEYS() { return VULN_OVERALL; }
+
 export function createStudentView() {
   return {
     renderIdentity,
     renderDecision,
     renderEvents,
     renderStatus,
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities,
     renderAiConnection,
     renderExplanation,
     renderAction,
