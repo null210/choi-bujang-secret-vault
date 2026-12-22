@@ -414,6 +414,60 @@ function renderExplanation(input) {
   return root;
 }
 
+const ACTION_STATUS = {
+  idle: '아직 미실행(idle)',
+  loading: '조치 상태 확인 중(loading)',
+  prepared: '준비됨·미실행(prepared)',
+  executing: '서버에 전달 중(executing) — 결과가 아직 없습니다',
+  pending: '서버 접수·처리 중(pending) — 서버가 받았다는 것이며 효과가 확인되지 않았습니다',
+  succeeded: '효과 확인(succeeded)',
+  denied: '거절(denied)',
+  failed: '실패(failed)',
+  unknown: '결과 불명(unknown) — 효과 없음으로도 성공으로도 판단하지 않습니다. 연동 시스템 결과만 재조회하세요',
+  expired: '확인 기한 지남(expired) — 다시 준비하세요',
+  error: '요청이 처리되지 않았습니다(error)',
+};
+
+// 조치 처리 상태를 보여 줍니다. 서버 접수(ACK)와 효과 확인을 구분하고, 효과가 관측되지 않으면 성공으로 쓰지 않습니다. 버튼은 만들지 않습니다.
+function renderAction(input) {
+  const { status, event, actionId, target, receipt, observation, message, confirmationExpiresAt, error } = input ?? {};
+  const root = node('section', undefined, 'student-action-view');
+  root.setAttribute('aria-label', '조치 처리 상태');
+  // 효과가 관측되지 않은 succeeded 는 성공으로 보지 않고 결과 불명으로 처리합니다.
+  let shown = Object.prototype.hasOwnProperty.call(ACTION_STATUS, status) ? status : 'unknown';
+  if (shown === 'succeeded' && !(observation && observation.effectApplied === true)) shown = 'unknown';
+  root.append(node('p', ACTION_STATUS[shown], 'action-status action-status-' + shown));
+
+  if (shown === 'error') {
+    root.append(node('p', '코드: ' + String(error?.code ?? '확인 불가') + ' · ' + String(error?.message ?? message ?? '확인 불가'), 'action-error'));
+    return root;
+  }
+  if (shown === 'idle' || shown === 'loading') {
+    root.append(node('p', '지금 기록에는 연동 시스템이 지원하는 조치가 없어 조치 준비 버튼이 나오지 않는 것이 정상입니다. 조치 버튼은 제공 화면의 버튼을 사용하세요.', 'action-note'));
+    return root;
+  }
+  const dl = node('dl', undefined, 'action-list');
+  if (event?.id) row(dl, '사건 ID', String(event.id));
+  const evidenceIds = Array.isArray(event?.evidence) ? event.evidence.map((e) => e.id).filter(Boolean) : [];
+  if (evidenceIds.length) row(dl, '근거 ID', evidenceIds.join(', '));
+  if (actionId) row(dl, '조치', String(actionId));
+  if (target?.id !== undefined) row(dl, '실제 대상', String(target.id) + (target.generation !== undefined ? ' (generation ' + target.generation + ')' : ''));
+  if (shown === 'prepared' && confirmationExpiresAt) row(dl, '확인 기한', String(confirmationExpiresAt));
+  if (receipt?.requestId) row(dl, '요청 번호(requestId)', String(receipt.requestId));
+  if (receipt?.receiptId) row(dl, '접수 번호(receiptId)', String(receipt.receiptId));
+  if (receipt?.version !== undefined) row(dl, '버전(version)', String(receipt.version));
+  if (shown === 'succeeded') {
+    row(dl, '관측 시각', String(observation.observedAt ?? '확인 불가'));
+    row(dl, '효과', 'effectApplied: true');
+  }
+  root.append(dl);
+  if (message && (shown === 'denied' || shown === 'failed' || shown === 'unknown')) root.append(node('p', String(message), 'action-message'));
+  if (event?.id) root.setAttribute('data-student-action-event', String(event.id));
+  if (receipt?.requestId) root.setAttribute('data-student-action-request', String(receipt.requestId));
+  root.append(node('p', '이 화면에는 실행 버튼이 없습니다. 사람 확인과 집행은 제공 화면의 버튼으로 진행합니다.', 'action-note'));
+  return root;
+}
+
 export function createStudentView() {
   return {
     renderIdentity,
@@ -423,7 +477,7 @@ export function createStudentView() {
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection,
     renderExplanation,
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction,
   };
 }
 
