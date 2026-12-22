@@ -1,0 +1,16 @@
+{
+  "schema": "aleph.xdr.patterns.v1",
+  "moduleKey": "known-cve",
+  "patterns": [
+    {
+      "name": "CVE-2021-44228 원격 조회 구문",
+      "condition": "CVE-2021-44228 형태|원격 조회 구문|조회 구문이 머리글|조회 구문이 그대로",
+      "evidence": "MITRE ATT&CK T1190: 공개된 취약점(CVE-2021-44228)을 노린 요청 형태"
+    },
+    {
+      "name": "알려진 취약점 점검 흔적",
+      "condition": "취약점 점검 흔적|같은 CVE|여러 머리글",
+      "evidence": "MITRE ATT&CK T1190: 알려진 취약점 점검을 반복하는 요청"
+    }
+  ]
+}
